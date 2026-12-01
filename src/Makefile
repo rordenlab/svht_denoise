@@ -245,7 +245,7 @@ NIFTI = nifti_io.o
 # code if you are not.  Rebuild everything whenever the flags change.
 # (niimath solves the same problem the same way; see its .al_obj_flags.)
 FLAGSTAMP := .build_flags
-CURFLAGS  := $(CC) $(ALL_CFLAGS) $(LDLIBS)
+CURFLAGS  := $(CC) $(ALL_CFLAGS) $(LDFLAGS) $(LDLIBS)
 
 # The stamp is a real file that every object depends on, and it is REWRITTEN
 # (so its mtime moves) only when the flags actually change.
@@ -312,7 +312,7 @@ test: $(BIN) $(TESTGEN)
 # $^ wholesale listed it twice and drew "ld: warning: ignoring duplicate
 # libraries", and a warning nobody can fix is how a build stops being read.
 $(BIN): $(OBJS) $(MAIN) $(NIFTI) $(ZNG_LIB)
-	$(CC) $(ALL_CFLAGS) -o $@ $(filter %.o,$^) $(LDLIBS)
+	$(CC) $(ALL_CFLAGS) $(LDFLAGS) -o $@ $(filter %.o,$^) $(LDLIBS)
 
 # $(ZNG_LIB) is a prerequisite of BOTH rules above, not just a link input.  For
 # this one because zlib-ng's configure is what GENERATES zlib.h, so nifti_io.c
