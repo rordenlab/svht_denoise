@@ -1,0 +1,10 @@
+.git
+.github
+benchmark
+benchmark-large
+images
+packaging
+scripts
+third_party
+tools
+*.pdf

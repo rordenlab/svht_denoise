@@ -56,6 +56,22 @@ After a plain (non-recursive) clone, `git submodule update --init ../third_party
 
 Accelerate changes the arithmetic slightly (~3e-10 relative L2, identical rank map). Byte-identical output **across thread counts** holds in either build, and `-degibbs` is byte-identical across both.
 
+## Docker
+
+Build the image from the repository root:
+
+```
+docker build -t svht_denoise .
+```
+
+The image holds only the portable build, statically linked against the system zlib on an empty (`scratch`) base, so it carries no OS packages to patch; the regression tests run during the image build. Mount the directory containing your input and output files, then pass paths inside the mount:
+
+```
+docker run --rm -v "$PWD:/data" svht_denoise /data/dwi.nii.gz /data/denoised.nii.gz
+```
+
+Pass other `svht_denoise` options after the input and output paths as usual.
+
 ## Benchmark
 
 Apple M4 Pro (14 cores), macOS 26.6, clang 21, mains power, all 14 threads, writing `.nii.gz`. Wall clock and peak resident set size from `/usr/bin/time -l`.
