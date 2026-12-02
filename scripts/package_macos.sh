@@ -199,7 +199,9 @@ mkdir -p "$sv_dist"
 rm -f "$sv_pkg"
 
 make -C "$sv_src" clean >/dev/null
-env MACOSX_DEPLOYMENT_TARGET="$sv_target" make -C "$sv_src" OPT="$sv_opt" test
+# LDFLAGS= so a profile-set value (e.g. a Homebrew rpath) cannot reach the
+# signed binary; the link line has honoured LDFLAGS since the Linux release.
+env MACOSX_DEPLOYMENT_TARGET="$sv_target" make -C "$sv_src" OPT="$sv_opt" LDFLAGS= test
 
 sv_exe=svht_denoise
 [ -f "$sv_src/$sv_exe" ] || { echo "package_macos.sh: $sv_exe was not built" >&2; exit 1; }

@@ -1,0 +1,37 @@
+# Attach static Linux binaries to each published release, so container recipes
+# downstream (nf-neuro, BioContainers, ...) can COPY one file instead of building.
+name: linux-release
+on:
+  release:
+    types: [published]
+permissions:
+  contents: write
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - { runner: ubuntu-24.04, arch: x86_64 }
+          - { runner: ubuntu-24.04-arm, arch: aarch64 }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { submodules: true, persist-credentials: false }
+      # alpine:3.22 ships musl 1.2.5, the version packaging/LICENSE-musl.txt is from.
+      # musl, not glibc: a static glibc binary would carry LGPL relink
+      # obligations. One make invocation, so the tested binary is the shipped one.
+      # build-base has no zlib, so a missing submodule fails the link rather than
+      # falling back to system zlib.
+      - run: >
+          docker run --rm -v "$PWD:/w" -w /w alpine:3.22
+          sh -c 'apk add --no-cache build-base && make -C src ZLIBNG=1 LDFLAGS=-static test'
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          # A tag that does not match the built version would mislabel the archive.
+          test "$(src/svht_denoise -version | awk 'NR == 1 { print $2 }')" = "${TAG#v}"
+          out="svht_denoise-${TAG#v}-linux-$ARCH.tar.gz"
+          tar -czf "$out" -C src svht_denoise -C .. LICENSE packaging/LICENSE-zlib-ng.txt packaging/LICENSE-musl.txt
+          gh release upload "$TAG" "$out" --clobber
