@@ -299,7 +299,7 @@ all: $(BIN)
 TESTGEN = dn_testgen
 
 $(TESTGEN): dn_testgen.c $(FLAGSTAMP)
-	$(CC) $(ALL_CFLAGS) -o $@ dn_testgen.c -lm
+	$(CC) $(ALL_CFLAGS) $(LDFLAGS) -o $@ dn_testgen.c -lm
 
 test: $(BIN) $(TESTGEN)
 	@BIN=./$(BIN) GEN=./$(TESTGEN) sh test.sh

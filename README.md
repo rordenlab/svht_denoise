@@ -42,7 +42,7 @@ make
 make test
 ```
 
-`--recursive` fetches [zlib-ng](https://github.com/zlib-ng/zlib-ng), the one bundled dependency, which is ~3× faster at writing `.nii.gz`. It is the default **on macOS only**; elsewhere the system zlib is used unless you ask, since it was measured only on Apple Silicon. Also on macOS, the eigensolver's `dsytrd`/`dormtr` and the patch Gram's `cblas_dsyrk` come from Accelerate, worth -36% CPU. Neither is a library to install, and `make` prints what went in — read that line before trusting a timing.
+`--recursive` fetches [zlib-ng](https://github.com/zlib-ng/zlib-ng), the one bundled dependency, which is ~3× faster at writing `.nii.gz`. It is the default **on macOS only**; elsewhere the system zlib is used unless you ask (`ZLIBNG=1`, as the Linux release binaries do), since the speedup was measured only on Apple Silicon. Also on macOS, the eigensolver's `dsytrd`/`dormtr` and the patch Gram's `cblas_dsyrk` come from Accelerate, worth -36% CPU. Neither is a library to install, and `make` prints what went in — read that line before trusting a timing.
 
 ```
 make ZLIBNG=1               # zlib-ng off macOS, or force it on
@@ -55,6 +55,8 @@ make DEGIBBS=0              # omit -degibbs entirely
 After a plain (non-recursive) clone, `git submodule update --init ../third_party/zlib-ng` from `src` populates it; a build path containing anything outside letters, digits, dot, underscore and hyphen also defeats zlib-ng's own build. Either way the build falls back and says why.
 
 Accelerate changes the arithmetic slightly (~3e-10 relative L2, identical rank map). Byte-identical output **across thread counts** holds in either build, and `-degibbs` is byte-identical across both.
+
+**Linux and containers.** Each release carries static x86_64 and aarch64 Linux binaries (musl and zlib-ng, no runtime dependencies), built on Alpine with `make ZLIBNG=1 LDFLAGS=-static`. A container needs nothing else, e.g. `FROM scratch` + `COPY svht_denoise /usr/local/bin/`; container recipes are left to downstream projects.
 
 ## Benchmark
 
@@ -136,7 +138,8 @@ MPL-2.0, matching the core MRtrix3 codebase. Unlike `dwidenoise`, which carries 
 - **FFT.** `src/mrdegibbs/dg_fft.c` **is adapted from** Eigen's `unsupported/Eigen/src/FFT/ei_kissfft_impl.h`, © 2009 Mark Borgerding, and MPL-2.0 as distributed by Eigen. It derives in turn from [kissfft](https://github.com/mborgerding/kissfft), © 2003-2009 Mark Borgerding, which upstream is BSD-3-Clause. It is the same transform `mrdegibbs` reaches through `Eigen::FFT`; MRtrix3 links neither FFTW nor a BLAS.
 - **Complex data.** `src/dn_phase.c`'s rotation follows NORDIC's phase-removal stage, with Steen Moeller's `NIFTI_COMP_to_REAL.m` read as a specification; no code was translated into the shipped tool. Reading phase units off the data range follows [niimath](https://github.com/rordenlab/niimath) (BSD-2-Clause).
 - **Benchmark harness.** `benchmark-large/mrtrix.py` **is a NumPy port of** `NIFTI_COMP_to_REAL.m` (Steen Moeller, 2023, shipped with the EDDEN code), itself `NIFTI_NORDIC.m` with the denoising removed. It exists only to build the comparison arm and is not part of the tool or of any release artefact.
-- **zlib-ng** © 1995-2024 Jean-loup Gailly and Mark Adler, zlib licence ([text](packaging/LICENSE-zlib-ng.txt)), statically linked into every macOS build (`ZLIBNG=0` links the system zlib and embeds nothing).
+- **zlib-ng** © 1995-2024 Jean-loup Gailly and Mark Adler, zlib licence ([text](packaging/LICENSE-zlib-ng.txt)), statically linked into every macOS build and the Linux release binaries (`ZLIBNG=0` links the system zlib and embeds nothing).
+- **musl** © 2005-2020 Rich Felker, et al., MIT licence ([text](packaging/LICENSE-musl.txt)), statically linked into the Linux release binaries only.
 - **NIfTI I/O.** `src/nifti_io.c` is vendored public-domain code by Robert W Cox, Mark Jenkinson, Rick Reynolds and Chris Rorden, via [niimath](https://github.com/rordenlab/niimath). It is the largest third-party component here and is not modified.
 - **AI assistance.** Generative AI tools were used during translation and refactoring.
 
